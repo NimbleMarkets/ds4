@@ -683,6 +683,7 @@ __launch_bounds__(WAVES * 32)
 __global__ void matrix_half_tile(float *out, const float *x, const char *w0, const char *w1,
         const int *lists, const int *counts, const unsigned *tiles, unsigned NE,
         unsigned NS, unsigned NO, unsigned K, unsigned M, unsigned cap, uint64_t rb) {
+#if !defined(__HIP_DEVICE_COMPILE__) || defined(__GFX11__)
     static_assert(NR % 16 == 0 && WAVES % (NR / 16) == 0 &&
                   NT % (16 * (WAVES / (NR / 16))) == 0, "complete WMMA tiles");
     const unsigned tid=threadIdx.x, wave=tid/32, lane=tid%32, lane16=lane%16;
@@ -768,6 +769,10 @@ __global__ void matrix_half_tile(float *out, const float *x, const char *w0, con
             }
         }
     }
+#else
+    /* gfx11 wave32 WMMA only; launches are gated on ds4_rocm_is_gfx1151(). */
+    __builtin_trap();
+#endif
 }
 
 /* Stage the next expert block in registers while consuming the LDS tile. */
@@ -776,6 +781,7 @@ __launch_bounds__(256)
 __global__ void matrix_half_tile_prefetch(float *out, const float *x, const char *w0, const char *w1,
         const int *lists, const int *counts, const unsigned *tiles, unsigned NE,
         unsigned NS, unsigned NO, unsigned K, unsigned M, unsigned cap, uint64_t rb) {
+#if !defined(__HIP_DEVICE_COMPILE__) || defined(__GFX11__)
     const unsigned tid=threadIdx.x, wave=tid/32, lane=tid%32, lane16=lane%16;
     const unsigned nr=(M+NR-1)/NR, job=blockIdx.x/nr;
     if (job >= tiles[NE]) return;
@@ -896,6 +902,10 @@ __global__ void matrix_half_tile_prefetch(float *out, const float *x, const char
             }
         }
     }
+#else
+    /* gfx11 wave32 WMMA only; launches are gated on ds4_rocm_is_gfx1151(). */
+    __builtin_trap();
+#endif
 }
 
 /* Each wave holds one tile of Q4_K weights in registers. Two half waves
@@ -905,6 +915,7 @@ template<bool DOWN, unsigned NT>
 __global__ __launch_bounds__(256) void matrix_q4_register(float *out, const float *x,
         const char *w0, const char *w1, const int *lists, const int *counts,
         const unsigned *tiles, unsigned NE, unsigned cap) {
+#if !defined(__HIP_DEVICE_COMPILE__) || defined(__GFX11__)
     static_assert(NT == 16 || NT == 32 || NT == 64, "Q4_K token tile");
     constexpr unsigned K = DOWN ? 512 : 2048, M = DOWN ? 2048 : 512;
     constexpr unsigned NR = DOWN ? 128 : 64, cols = M / NR, nvec = NT / 16;
@@ -997,6 +1008,10 @@ __global__ __launch_bounds__(256) void matrix_q4_register(float *out, const floa
             }
         }
     }
+#else
+    /* gfx11 wave32 WMMA only; launches are gated on ds4_rocm_is_gfx1151(). */
+    __builtin_trap();
+#endif
 }
 
 
@@ -1341,6 +1356,7 @@ static int dense_half_product(float *out, const __half *w, const __half *x,
 template<unsigned F, bool Full = false>
 __global__ __launch_bounds__(256) void dense_bf16_wmma(float *out, const float *x,
         const __bf16 *w, unsigned T, unsigned K, unsigned M) {
+#if !defined(__HIP_DEVICE_COMPILE__) || defined(__GFX11__)
     using bfloat16x16 = __bf16 __attribute__((ext_vector_type(16)));
     using bfloat16x8 = __bf16 __attribute__((ext_vector_type(8)));
     using bfloat16x4 = __bf16 __attribute__((ext_vector_type(4)));
@@ -1426,6 +1442,10 @@ __global__ __launch_bounds__(256) void dense_bf16_wmma(float *out, const float *
             }
         }
     }
+#else
+    /* gfx11 wave32 WMMA only; launches are gated on ds4_rocm_is_gfx1151(). */
+    __builtin_trap();
+#endif
 }
 
 static int dense_f16_blas(float *out, const float *x, const __half *w,
