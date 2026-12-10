@@ -1,9 +1,91 @@
 # Changelog (NimbleMarkets `nm-shared` fork)
 
-Changes this fork carries on top of upstream DwarfStar. Upstream changes are
-not listed here.
+Changes this fork carries on top of upstream DwarfStar. Upstream features are
+not listed here. Each release names its upstream base and notes changes to the
+public `ds4.h` interface, because they affect programs linking `libds4`.
+Releases before v0.9 predate this file; see the
+[GitHub releases](https://github.com/NimbleMarkets/ds4/releases).
 
-## Unreleased
+## v0.11.20261210
+
+Upstream base `68112aa` (2026-12-09), which adds Qwen4-35B-A3B inference on
+Metal, CUDA and ROCm.
+
+### Library interface (`ds4.h`)
+
+* **Rebuild required.** Upstream added `bool ngrams_in_ram` to
+  `ds4_engine_options` before `ssd_streaming`, so every field after it moved.
+  Programs compiled against an earlier `ds4.h` (ds4go, for example) must be
+  rebuilt against this one before they use this `libds4`.
+* Added `ds4_sampling_options`, `ds4_apply_qwen4_sampling_defaults()`,
+  `ds4_session_begin_sampling()`, `ds4_session_note_output()` and
+  `ds4_engine_is_qwen4_35b()`. Nothing was removed.
+
+### ROCm
+
+* The new Qwen4 FP16 and BF16 matrix kernels (`matrix_half_tile`,
+  `matrix_half_tile_prefetch`, `matrix_q4_register`, `dense_bf16_wmma`) call
+  gfx11 wave32 `__builtin_amdgcn_wmma_*_w32` builtins. Upstream launches them
+  only on gfx1151, but HIP compiled them for every target in `ROCM_ARCHS`, so
+  the release build failed for `gfx942`, `gfx1200` and `gfx1201`. They now
+  compile only for gfx11, the same guard as the Q8_0 row-tile kernel. Other
+  GPUs still take the portable Qwen4 kernels.
+* Qwen4 on wave64 CDNA (`gfx942`) builds but has not been checked for
+  correctness on hardware.
+
+### Build
+
+* The new upstream Qwen4 test and QA targets (`tests/test_qwen4_cuda_production`,
+  `tests/test_qwen4_rocm`, `ds4-kernel-qwen-production`, `qwen4-rocm-qa-build`)
+  link `ds4_stderr.o`, like every other target that uses the stderr hooks.
+* Upstream now looks for Metal shader files next to the executable. The fork
+  still embeds them with `#embed`, so neither `libds4` nor the executables need
+  the `metal/` directory at run time.
+
+## v0.10.20261108
+
+Upstream base `b3f5018` (2026-11-03). `ds4.h` is unchanged from v0.10.20261029.
+
+* The fork's first patch now carries only the host-side `rsqrtf()` fix for
+  the ROCm vision encoder. Its `ds4_engram.o` half was dropped because
+  upstream already lists that object in the ROCm builds.
+* [AGENTS.md](AGENTS.md) describes how `nm-shared` is maintained: a rebase on
+  upstream `main` (never a merge), keeping the shared-library, embedded Metal,
+  logging-hook and ROCm changes.
+
+## v0.10.20261029
+
+Upstream base `ee7e840` (2026-10-21).
+
+### Library interface (`ds4.h`)
+
+* **Breaking:** `ds4_session_tp_spec_cycle()` takes a new `uint32_t flags`
+  argument (the VERIFY frame's `DS4_TP_VERIFY_*` bits).
+* Added `ds4_session_tp_dspark_draft()`,
+  `ds4_session_restore_speculative_prefix()` and
+  `ds4_session_rewind_speculative()`, plus the test hook
+  `ds4_test_ds41_verify_tokens()` (under `DS4_TEST_HOOKS`).
+
+### Build
+
+* The fork's Makefile changes (shared-library targets, `_pic.o` objects,
+  `ds4_stderr.o` links) were carried onto the new upstream targets. Nothing
+  changes for users.
+
+## v0.9.20261005
+
+Upstream base `0aaea5a` (2026-09-20), the same as v0.8.20260920. `ds4.h` is
+unchanged.
+
+### ROCm: full-model GLM DSA on discrete GPUs
+
+* The ROCm build used to refuse full-model GLM DSA without `--ssd-streaming`
+  and capped its memory budget at host RAM. Both rules assume an integrated
+  APU such as Strix Halo, where GPU memory comes out of host RAM. They now apply
+  only when the device reports itself as integrated
+  (`ds4_gpu_uses_host_memory()`). On a discrete GPU the memory guard budgets
+  against VRAM and still refuses models that do not fit. Verified on an MI325X
+  (gfx942, 256 GB VRAM): GLM 5.3 full IQ2_XXS (196.6 GiB) runs resident.
 
 ### ROCm: multi-architecture builds and wave64 (CDNA) support
 
