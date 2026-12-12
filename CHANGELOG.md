@@ -14,9 +14,14 @@ Metal, CUDA and ROCm.
 ### Library interface (`ds4.h`)
 
 * **Rebuild required.** Upstream added `bool ngrams_in_ram` to
-  `ds4_engine_options` before `ssd_streaming`, so every field after it moved.
-  Programs compiled against an earlier `ds4.h` (ds4go, for example) must be
-  rebuilt against this one before they use this `libds4`.
+  `ds4_engine_options` before `ssd_streaming`. The four flags `ssd_streaming`,
+  `ssd_streaming_cold`, `ssd_streaming_full_layers_set` and `inspect_only`
+  each moved one byte. The new byte used existing padding, so
+  `placement_ctx_hint` and the struct size (280 bytes on arm64) did not
+  change. A program compiled against an earlier `ds4.h` (ds4go, for example)
+  would set `ngrams_in_ram` when it means `ssd_streaming`, and every later flag
+  would be off by one, so rebuild against this `ds4.h` before using this
+  `libds4`.
 * Added `ds4_sampling_options`, `ds4_apply_qwen4_sampling_defaults()`,
   `ds4_session_begin_sampling()`, `ds4_session_note_output()` and
   `ds4_engine_is_qwen4_35b()`. Nothing was removed.
