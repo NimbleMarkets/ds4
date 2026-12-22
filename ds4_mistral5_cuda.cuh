@@ -940,6 +940,7 @@ __global__ void dense_gemv_kernel(float *out, const char *W, const float *x,
 __global__ __launch_bounds__(128) void expert_mx_wmma(float *out, const float *x,
         const int *lists, const int *counts, const int *slots, const char *weights,
         unsigned T, unsigned top_k, unsigned cols, unsigned rows, uint64_t stride, bool up, float clamp) {
+#if !defined(__HIP_DEVICE_COMPILE__) || defined(__GFX11__)
     using b16 = __bf16 __attribute__((ext_vector_type(16)));
     using qwen4_rocm::float8;
     const unsigned e = blockIdx.y, count = counts[e];
@@ -997,6 +998,10 @@ __global__ __launch_bounds__(128) void expert_mx_wmma(float *out, const float *x
                 up ? clamp_sqreluf(y, clamp) : y;
         }
     }
+#else
+    /* gfx11 wave32 WMMA only; launches are gated on ds4_rocm_is_gfx1151(). */
+    __builtin_trap();
+#endif
 }
 #endif
 
