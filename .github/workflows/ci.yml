@@ -32,7 +32,11 @@ env:
 jobs:
   macos-metal:
     name: macOS Metal (arm64)
-    runs-on: macos-15
+    runs-on: macos-26
+    env:
+      # Keep libds4 loadable on macOS 15; clang otherwise targets the
+      # runner's own OS version.
+      MACOSX_DEPLOYMENT_TARGET: '15.0'
     steps:
       - uses: actions/checkout@v6
       - name: Verify Metal sources embed cleanly
@@ -41,6 +45,8 @@ jobs:
         run: make
       - name: Build shared library
         run: make shared-metal
+      - name: Check minimum macOS version
+        run: otool -l libds4.dylib | grep -E "minos ${MACOSX_DEPLOYMENT_TARGET}$"
       - name: Build test binary
         run: make ds4_test
 
