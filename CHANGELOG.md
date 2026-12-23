@@ -6,6 +6,39 @@ public `ds4.h` interface, because they affect programs linking `libds4`.
 Releases before v0.9 predate this file; see the
 [GitHub releases](https://github.com/NimbleMarkets/ds4/releases).
 
+## v0.12.20261223
+
+Upstream base `dd23541` (2026-12-19), which adds Mistral 5 Nano and Flash on
+Metal, CUDA and ROCm, and extends DeepSeek V4.1 Flash (the 1214 checkpoint,
+steering, faster SSD streaming and two-host inference). This is the first
+published v0.12: the release build for the `v0.12.20261220` tag failed on ROCm
+(see below).
+
+### Library interface (`ds4.h`)
+
+* Added `ds4_engine_is_mistral5()`, `ds4_engine_mistral5_model_id()`,
+  `ds4_mistral5_settings()`, `ds4_session_can_eval_argmax()` and
+  `ds4_session_eval_argmax()`. Nothing was removed, and no struct or enum
+  changed, so programs built against the v0.11 `ds4.h` do not need a rebuild.
+* `ds4_session_eval_argmax()` evaluates a token and returns the greedy next
+  token. For Mistral 5 on a GPU it does not copy the full logits back, so use
+  `ds4_session_eval()` when you need them.
+
+### ROCm
+
+* The new Mistral 5 MXFP4 expert kernel (`expert_mx_wmma`) calls a gfx11 wave32
+  `__builtin_amdgcn_wmma_*_w32` builtin. Upstream launches it only on gfx1151,
+  but HIP compiled it for every target in `ROCM_ARCHS`, which broke the
+  `v0.12.20261220` release build. It now compiles only for gfx11, like the
+  Qwen4 kernels in v0.11. Other GPUs use the portable Mistral 5 kernels.
+* Mistral 5 on wave64 CDNA (`gfx942`) builds but has not been checked for
+  correctness on hardware.
+
+### Metal
+
+* The new `metal/mistral5.metal` kernels are embedded with `#embed`, like the
+  rest.
+
 ## v0.11.20261210
 
 Upstream base `68112aa` (2026-12-09), which adds Qwen4-35B-A3B inference on
