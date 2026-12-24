@@ -32,8 +32,12 @@ env:
 jobs:
   macos-metal:
     name: macOS Metal (arm64)
-    runs-on: macos-26
+    # Hosted arm64 Macs are often unavailable, so cross-compile for arm64 on
+    # an Intel runner. The job only builds; it never runs the result.
+    runs-on: macos-26-intel
     env:
+      CC: cc -arch arm64
+      NATIVE_CPU_FLAG: -mcpu=apple-m1
       # Keep libds4 loadable on macOS 15; clang otherwise targets the
       # runner's own OS version.
       MACOSX_DEPLOYMENT_TARGET: '15.0'
@@ -45,8 +49,10 @@ jobs:
         run: make
       - name: Build shared library
         run: make shared-metal
-      - name: Check minimum macOS version
-        run: otool -l libds4.dylib | grep -E "minos ${MACOSX_DEPLOYMENT_TARGET}$"
+      - name: Check architecture and minimum macOS version
+        run: |
+          test "$(lipo -archs libds4.dylib)" = arm64
+          otool -l libds4.dylib | grep -E "minos ${MACOSX_DEPLOYMENT_TARGET}$"
       - name: Build test binary
         run: make ds4_test
 
