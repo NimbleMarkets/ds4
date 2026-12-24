@@ -6,13 +6,13 @@ public `ds4.h` interface, because they affect programs linking `libds4`.
 Releases before v0.9 predate this file; see the
 [GitHub releases](https://github.com/NimbleMarkets/ds4/releases).
 
-## v0.12.20261223
+## v0.12.20261224
 
 Upstream base `dd23541` (2026-12-19), which adds Mistral 5 Nano and Flash on
 Metal, CUDA and ROCm, and extends DeepSeek V4.1 Flash (the 1214 checkpoint,
 steering, faster SSD streaming and two-host inference). This is the first
-published v0.12: the release build for the `v0.12.20261220` tag failed on ROCm
-(see below).
+published v0.12. The `v0.12.20261220` release build failed on ROCm (see below),
+and `v0.12.20261223` never got a macOS build machine.
 
 ### Library interface (`ds4.h`)
 
@@ -38,6 +38,8 @@ published v0.12: the release build for the `v0.12.20261220` tag failed on ROCm
 
 * The new `metal/mistral5.metal` kernels are embedded with `#embed`, like the
   rest.
+* The macOS library is now cross-compiled for arm64 on an Intel machine with the
+  macOS 26 SDK. It still targets Apple M1 and macOS 15 or later.
 
 ## v0.11.20261210
 
