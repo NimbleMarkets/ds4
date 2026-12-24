@@ -42,8 +42,11 @@ env:
 jobs:
   macos-metal-arm64:
     name: macOS Metal (arm64)
-    runs-on: macos-26
+    # Hosted arm64 Macs are often unavailable, so cross-compile for arm64 on
+    # an Intel runner. Signing and notarization do not depend on the host CPU.
+    runs-on: macos-26-intel
     env:
+      CC: cc -arch arm64
       # Keep libds4 loadable on macOS 15; clang otherwise targets the
       # runner's own OS version.
       MACOSX_DEPLOYMENT_TARGET: '15.0'
@@ -53,8 +56,10 @@ jobs:
       - name: Build libds4 (Metal)
         run: make shared-metal NATIVE_CPU_FLAG="$CPU_FLAG_ARM64_MACOS"
 
-      - name: Check minimum macOS version
-        run: otool -l libds4.dylib | grep -E "minos ${MACOSX_DEPLOYMENT_TARGET}$"
+      - name: Check architecture and minimum macOS version
+        run: |
+          test "$(lipo -archs libds4.dylib)" = arm64
+          otool -l libds4.dylib | grep -E "minos ${MACOSX_DEPLOYMENT_TARGET}$"
 
       - name: Code Sign libds4.dylib
         env:
