@@ -6,6 +6,58 @@ public `ds4.h` interface, because they affect programs linking `libds4`.
 Releases before v0.9 predate this file; see the
 [GitHub releases](https://github.com/NimbleMarkets/ds4/releases).
 
+## v0.13 (unreleased)
+
+Upstream base `c9f4f1e` (2026-12-29), which adds two-bit trellis experts (TQ2
+and TQ2_5) for DeepSeek V4.1 Flash and Mistral 5 on Metal, CUDA and ROCm, reuse
+of V4.1 images across live conversations, faster Mistral 5 prefill on Metal, and
+the Mistral 5 fixes below.
+
+### Fixed since v0.12
+
+v0.12.20261224 has these Mistral 5 bugs. Upgrade if you use Mistral 5 through
+`libds4`.
+
+* **Old scores after greedy GPU decoding.** `ds4_session_eval_argmax()` and
+  greedy speculative decoding keep only the winning token on the host. Calls that
+  read the full scores afterwards (`ds4_session_sample()` with a temperature,
+  `ds4_session_top_logprobs()`, `ds4_session_token_logprob()`,
+  `ds4_session_copy_logits()`, `ds4_session_argmax_excluding()` and
+  `ds4_session_argmax_ignoring_eos()`) could use scores from an earlier token.
+  They now fetch the current ones from the GPU. In v0.12, use
+  `ds4_session_eval()` instead for any token whose scores you need.
+* **Snapshots.** `ds4_session_payload_bytes()` returned the wrong size, and a
+  snapshot taken after greedy GPU decoding could store the wrong scores.
+* The prompt cache is now kept when a tool call ends inside a speculative pair.
+
+### Library interface (`ds4.h`)
+
+* Added `ds4_prompt_plan_deepseek41_image()`, which plans a V4.1 image's tokens
+  without running the vision encoder. `ds4_session_sync_multimodal()` now accepts
+  V4.1 image spans without data when an unchanged live prefix already covers
+  them. Nothing was removed, and no struct or enum changed, so programs built
+  against the v0.12 `ds4.h` do not need a rebuild.
+* `ds4_apply_qwen4_sampling_defaults()` now sets `min_p` to 0.005 for Mistral 5
+  Nano and Flash. It was 0.05 in v0.12. If long replies pick up stray words from
+  other languages, set `min_p` to 0.05 yourself, together with `min_p_set`.
+
+### Metal
+
+* Upstream adds the `metal/trellis.h` header to the shader source only for
+  trellis models. The fork embeds it with `#embed` and loads it under the same
+  condition, so `libds4` still needs no `metal/` directory at run time.
+* Upstream now picks tuned Mistral 5 kernels for each Mac GPU. If you suspect one
+  of them, set `DS4_METAL_DISABLE_MISTRAL5_TUNING=1` before opening the engine to
+  turn them off.
+* **Known issue, also in v0.12:** the Mistral 5 vision encoder can reject a valid
+  image with "produced a non-finite value". See
+  [antirez/ds4#1506](https://github.com/antirez/ds4/issues/1506).
+
+### ROCm
+
+* The trellis kernels build for all seven release architectures, but have not
+  been run on AMD hardware.
+
 ## v0.12.20261224
 
 Upstream base `dd23541` (2026-12-19), which adds Mistral 5 Nano and Flash on
