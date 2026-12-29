@@ -8,6 +8,11 @@ on:
     tags-ignore: ['**']   # tags are handled by release.yml
   pull_request:
 
+# Every job only builds. A read-only token also lets the macOS job run on a
+# third-party runner (see MACOS_RUNNER below).
+permissions:
+  contents: read
+
 # A newer push to the same branch/PR cancels an in-flight run.
 concurrency:
   group: ci-${{ github.ref }}
@@ -32,9 +37,22 @@ env:
 jobs:
   macos-metal:
     name: macOS Metal (arm64)
-    # Hosted arm64 Macs are often unavailable, so cross-compile for arm64 on
-    # an Intel runner. The job only builds; it never runs the result.
-    runs-on: macos-26-intel
+    # The repository variable MACOS_RUNNER picks the Mac: `nomac` for NoMac,
+    # which bills per minute, or unset for GitHub's. Hosted arm64 Macs are often
+    # unavailable, so the fallback cross-compiles for arm64 on an Intel runner.
+    # The job only builds; it never runs the result. release.yml must not use
+    # this variable, because its macOS job holds the signing secrets.
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26-intel' }}
+    # Save Macs for commits that build on Linux. ROCm takes about an hour, so
+    # don't wait for that one.
+    needs: linux-cuda-x86_64
+    # Skip pushes to other branches. test/nm-shared-rebased is where a rebase is
+    # checked before it replaces nm-shared.
+    if: >-
+      github.event_name != 'push' ||
+      github.ref == 'refs/heads/nm-shared' ||
+      github.ref == 'refs/heads/test/nm-shared-rebased'
+    timeout-minutes: 20
     env:
       CC: cc -arch arm64
       NATIVE_CPU_FLAG: -mcpu=apple-m1
