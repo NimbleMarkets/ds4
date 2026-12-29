@@ -8,8 +8,8 @@ on:
     tags-ignore: ['**']   # tags are handled by release.yml
   pull_request:
 
-# Every job only builds. A read-only token also lets the macOS job run on a
-# third-party runner (see MACOS_RUNNER below).
+# No job writes to the repository. A read-only token also lets the macOS job run
+# on a third-party runner (see MACOS_RUNNER below).
 permissions:
   contents: read
 
@@ -40,8 +40,8 @@ jobs:
     # The repository variable MACOS_RUNNER picks the Mac: `nomac` for NoMac,
     # which bills per minute, or unset for GitHub's. Hosted arm64 Macs are often
     # unavailable, so the fallback cross-compiles for arm64 on an Intel runner.
-    # The job only builds; it never runs the result. release.yml must not use
-    # this variable, because its macOS job holds the signing secrets.
+    # release.yml must not use this variable, because its macOS job holds the
+    # signing secrets.
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26-intel' }}
     # Save Macs for commits that build on Linux. ROCm takes about an hour, so
     # don't wait for that one.
@@ -73,6 +73,23 @@ jobs:
           otool -l libds4.dylib | grep -E "minos ${MACOSX_DEPLOYMENT_TARGET}$"
       - name: Build test binary
         run: make ds4_test
+      # The fallback Intel Mac cannot run these arm64 programs.
+      - name: Run the tests that need no model
+        if: runner.arch == 'ARM64'
+        run: .github/scripts/run-model-free-tests.sh
+      # A virtual Mac's GPU cannot create Metal residency sets, and ds4 stops
+      # without one. They only affect memory placement, not results.
+      # `ds4_test --metal-kernels` is left out: it fails on any GPU that is not
+      # named M3 or M5, so run it on a real Mac. Without NumPy the parity test
+      # skips its calibration check.
+      - name: Run the Mistral 5 parity test
+        if: ${{ !cancelled() && runner.arch == 'ARM64' }}
+        env:
+          DS4_METAL_NO_RESIDENCY: 1
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q --only-binary :all: numpy==2.5.5
+          PATH="$RUNNER_TEMP/venv/bin:$PATH" make test-mistral5
 
   linux-cuda-x86_64:
     name: Linux CUDA (x86_64)
