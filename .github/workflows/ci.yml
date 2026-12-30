@@ -38,11 +38,10 @@ jobs:
   macos-metal:
     name: macOS Metal (arm64)
     # The repository variable MACOS_RUNNER picks the Mac: `nomac` for NoMac,
-    # which bills per minute, or unset for GitHub's. Hosted arm64 Macs are often
-    # unavailable, so the fallback cross-compiles for arm64 on an Intel runner.
-    # release.yml must not use this variable, because its macOS job holds the
-    # signing secrets.
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26-intel' }}
+    # which bills per minute, or unset for GitHub's, which are often unavailable.
+    # Both are Apple silicon. release.yml must not use this variable, because its
+    # macOS job holds the signing secrets.
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-latest' }}
     # Save Macs for commits that build on Linux. ROCm takes about an hour, so
     # don't wait for that one.
     needs: linux-cuda-x86_64
@@ -54,7 +53,6 @@ jobs:
       github.ref == 'refs/heads/test/nm-shared-rebased'
     timeout-minutes: 20
     env:
-      CC: cc -arch arm64
       NATIVE_CPU_FLAG: -mcpu=apple-m1
       # Keep libds4 loadable on macOS 15; clang otherwise targets the
       # runner's own OS version.
@@ -73,9 +71,7 @@ jobs:
           otool -l libds4.dylib | grep -E "minos ${MACOSX_DEPLOYMENT_TARGET}$"
       - name: Build test binary
         run: make ds4_test
-      # The fallback Intel Mac cannot run these arm64 programs.
       - name: Run the tests that need no model
-        if: runner.arch == 'ARM64'
         run: .github/scripts/run-model-free-tests.sh
       # A virtual Mac's GPU cannot create Metal residency sets, and ds4 stops
       # without one. They only affect memory placement, not results.
@@ -83,7 +79,7 @@ jobs:
       # named M3 or M5, so run it on a real Mac. Without NumPy the parity test
       # skips its calibration check.
       - name: Run the Mistral 5 parity test
-        if: ${{ !cancelled() && runner.arch == 'ARM64' }}
+        if: ${{ !cancelled() }}
         env:
           DS4_METAL_NO_RESIDENCY: 1
         run: |

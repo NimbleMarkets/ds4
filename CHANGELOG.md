@@ -52,6 +52,8 @@ v0.12.20261224 has these Mistral 5 bugs. Upgrade if you use Mistral 5 through
 * **Known issue, also in v0.12:** the Mistral 5 vision encoder can reject a valid
   image with "produced a non-finite value". See
   [antirez/ds4#1506](https://github.com/antirez/ds4/issues/1506).
+* The macOS library is built on Apple silicon again, not cross-compiled on an
+  Intel Mac as in v0.12. It still targets Apple M1 and macOS 15 or later.
 
 ### ROCm
 
