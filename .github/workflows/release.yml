@@ -45,6 +45,8 @@ jobs:
     # Always a GitHub runner, never MACOS_RUNNER: this job holds the signing
     # secrets. If GitHub has no Mac free, rerun the failed job later.
     runs-on: macos-latest
+    # Counts from when the job starts, so waiting for a Mac does not use it up.
+    timeout-minutes: 60
     env:
       # Keep libds4 loadable on macOS 15; clang otherwise targets the
       # runner's own OS version.
@@ -89,6 +91,7 @@ jobs:
   linux-cuda-x86_64:
     name: Linux CUDA (x86_64)
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
 
@@ -119,6 +122,7 @@ jobs:
   linux-cuda-arm64:
     name: Linux CUDA (arm64, ${{ matrix.variant }})
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -163,6 +167,7 @@ jobs:
   linux-rocm-x86_64:
     name: Linux ROCm (x86_64)
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
 
@@ -194,6 +199,7 @@ jobs:
     name: Publish GitHub Release
     needs: [macos-metal-arm64, linux-cuda-x86_64, linux-cuda-arm64, linux-rocm-x86_64]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write       # create the Release and upload assets
       id-token: write       # OIDC identity for Sigstore signing
