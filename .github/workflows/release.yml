@@ -42,11 +42,10 @@ env:
 jobs:
   macos-metal-arm64:
     name: macOS Metal (arm64)
-    # Hosted arm64 Macs are often unavailable, so cross-compile for arm64 on
-    # an Intel runner. Signing and notarization do not depend on the host CPU.
-    runs-on: macos-26-intel
+    # Always a GitHub runner, never MACOS_RUNNER: this job holds the signing
+    # secrets. If GitHub has no Mac free, rerun the failed job later.
+    runs-on: macos-latest
     env:
-      CC: cc -arch arm64
       # Keep libds4 loadable on macOS 15; clang otherwise targets the
       # runner's own OS version.
       MACOSX_DEPLOYMENT_TARGET: '15.0'
