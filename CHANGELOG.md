@@ -6,7 +6,7 @@ public `ds4.h` interface, because they affect programs linking `libds4`.
 Releases before v0.9 predate this file; see the
 [GitHub releases](https://github.com/NimbleMarkets/ds4/releases).
 
-## v0.13 (unreleased)
+## v0.13.20261230
 
 Upstream base `c9f4f1e` (2026-12-29), which adds two-bit trellis experts (TQ2
 and TQ2_5) for DeepSeek V4.1 Flash and Mistral 5 on Metal, CUDA and ROCm, reuse
