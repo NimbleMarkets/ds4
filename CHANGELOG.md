@@ -6,6 +6,19 @@ public `ds4.h` interface, because they affect programs linking `libds4`.
 Releases before v0.9 predate this file; see the
 [GitHub releases](https://github.com/NimbleMarkets/ds4/releases).
 
+## Unreleased
+
+Upstream base `18495dc` (2026-12-30), which makes ds4 resize Mistral 5 images
+the way Mistral's own code does. `ds4.h` is unchanged since v0.13, so programs
+built against it do not need a rebuild.
+
+### Fixed since v0.13
+
+* **Mistral 5 images.** v0.12 and v0.13 could round an image's size down and
+  lose detail at the edges, and could miss small details when shrinking a large
+  image. Some images now use more tokens: 320x240 becomes a 12x9 grid instead of
+  11x9.
+
 ## v0.13.20261230
 
 Upstream base `c9f4f1e` (2026-12-29), which adds two-bit trellis experts (TQ2
